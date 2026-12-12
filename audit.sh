@@ -2,7 +2,7 @@
 # audit.sh - read-only security audit for Debian/Ubuntu hosts.
 # Checks a handful of common hardening settings and prints PASS/WARN/FAIL.
 # Changes nothing on the system. Run as root for full results:
-#   sudo ./audit.sh > report.txt
+# sudo ./audit.sh > report.txt
 
 set -u
 
