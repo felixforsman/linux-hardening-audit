@@ -2,7 +2,7 @@
 
 A small, read-only Bash script that checks a Debian/Ubuntu machine for common hardening gaps and prints a PASS / WARN / FAIL report. It changes nothing on the system.
 
-I use it on the machines in my home lab: run it, fix what it flags, run it again.
+I use it on my VM: run it, fix what it flags, run it again.
 
 ## Requirements
 
@@ -61,6 +61,7 @@ Exit code is `1` if any check FAILs, so it can be used in scripts or cron.
 == Summary ==
 9 pass, 5 warn, 0 fail
 
+(PASS and INFO lines trimmed)
 ```
 
 ## Fixing common findings
