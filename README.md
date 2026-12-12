@@ -33,14 +33,17 @@ Exit code is `1` if any check FAILs, so it can be used in scripts or cron.
 | Files | World-writable system files, `/etc/shadow` permissions, SUID binaries | Common local privilege escalation paths (see GTFOBins). |
 | Network | Listening TCP/UDP ports (`ss`) | Every open port is attack surface. |
 
-## Example (fresh Ubuntu 24.04 container)
+## Run on a Kali Linux VM (Kali is not hardened by default, so warnings are expected)
 
 ```
 
 == SSH ==
-[WARN] Root can log in with a key (PermitRootLogin without-password).
+[WARN] Root can log in with a key (PermitRootLogin prohibit-password).
 [WARN] Password authentication is enabled: brute force is possible.
 [WARN] MaxAuthTries is 6 (4 or lower recommended).
+
+== SSH authorized keys ==
+[INFO] No authorized_keys files found.
 
 == Firewall ==
 [PASS] ufw is active.
@@ -48,28 +51,16 @@ Exit code is `1` if any check FAILs, so it can be used in scripts or cron.
 == Updates ==
 [WARN] unattended-upgrades is not installed.
 
-== Accounts ==
-[PASS] Only root has UID 0.
-[PASS] No accounts with an empty password.
-[INFO] Accounts with a login shell: root ubuntu
-
 == Kernel (sysctl) ==
-[PASS] Full ASLR (kernel.randomize_va_space = 2)
-[PASS] SYN flood protection (net.ipv4.tcp_syncookies = 1)
-[WARN] ICMP redirects ignored is off (net.ipv4.conf.all.accept_redirects = 1, expected 0)
 [WARN] ICMP redirects not sent is off (net.ipv4.conf.all.send_redirects = 1, expected 0)
-[PASS] IP forwarding disabled (net.ipv4.ip_forward = 0)
 
 == Files ==
-[PASS] No world-writable files in /etc, /usr, /bin, /sbin.
-[PASS] /etc/shadow is not readable by others (640).
-[INFO] 12 SUID binaries. Review any unusual ones on GTFOBins:
-
-== Listening services ==
-[INFO] ss not found (install iproute2) - skipped.
+[INFO] 49 SUID binaries. Review any unusual ones on GTFOBins:
+        (list trimmed)
 
 == Summary ==
-8 pass, 6 warn, 0 fail
+9 pass, 5 warn, 0 fail
+
 ```
 
 ## Fixing common findings
@@ -78,12 +69,15 @@ Exit code is `1` if any check FAILs, so it can be used in scripts or cron.
 |---|---|
 | Root login / password auth over SSH | In `/etc/ssh/sshd_config.d/hardening.conf`: `PermitRootLogin no`, `PasswordAuthentication no`, `MaxAuthTries 3`, then `sudo systemctl restart ssh` (set up key login first!) |
 | No automatic updates | `sudo apt install unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades` |
-| ICMP redirects | `net.ipv4.conf.all.accept_redirects = 0` and `send_redirects = 0` in `/etc/sysctl.d/99-hardening.conf`, then `sudo sysctl --system` |
+| ICMP redirects not sent | `net.ipv4.conf.all.send_redirects = 0` in `/etc/sysctl.d/99-hardening.conf`, then `sudo sysctl --system` |
+| Weak or old SSH keys | Remove DSA and RSA keys under 2048 bits from `~/.ssh/authorized_keys` and replace them with `ssh-keygen -t ed25519` |
 
 ## Testing
 
 - `shellcheck audit.sh` passes with no warnings.
-- Tested on Ubuntu 24.04 as root and as a normal user, with three SSH configs (root allowed, key-only root, fully hardened) to check each result path.
+- Run on a Kali Linux VM as root and as a normal user, to check both paths (unprivileged runs print INFO instead of guessing).
+- The authorized_keys check was tested with a deliberately weak 1024-bit RSA key, which it flagged as FAIL.
+- Not yet tested on Ubuntu Server. That is the next step.
 
 ## Limitations
 
